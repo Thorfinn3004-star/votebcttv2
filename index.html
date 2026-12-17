@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bảng Xếp Team Bang Chiến 10 PT</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            ivory: '#f3ecda',
+            ivoryLight: '#faf6eb',
+            ivoryDeep: '#ebe3ce',
+            forest: '#3d634d',
+            forestDark: '#2f4e3c',
+            forestLight: '#4e7c61',
+            charcoal: '#272928',
+            charcoalSoft: '#4a4f4c',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f3ecda;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(61, 99, 77, 0.10), transparent 40%),
+        radial-gradient(circle at 88% 15%, rgba(39, 41, 40, 0.05), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(61, 99, 77, 0.08), transparent 45%);
+      color: #272928;
+      min-height: 100vh;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #ebe3ce; }
+    ::-webkit-scrollbar-thumb { background: #3d634d; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2f4e3c; }
+
+    .dragging { opacity: 0.45; transform: scale(0.97); }
+    .drag-over-container {
+      border-color: #3d634d !important;
+      background-color: rgba(61, 99, 77, 0.10) !important;
+      box-shadow: 0 0 0 2px rgba(61, 99, 77, 0.25);
+    }
+    .drag-over-member {
+      outline: 2px dashed #3d634d;
+      outline-offset: 2px;
+      background-color: rgba(61, 99, 77, 0.16) !important;
+    }
+
+    .skill-select {
+      border: none;
+      outline-width: 1px;
+      outline-style: solid;
+      outline-offset: -1px;
+      box-shadow: none;
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .skill-select:hover, .skill-select:focus { filter: brightness(0.96); }
+
+    /* Ice Wall Toggle (Sáng / Tối) */
+    .ice-wall-btn {
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .ice-wall-btn.is-on {
+      background: linear-gradient(135deg, #e0f2fe 0%, #38bdf8 100%);
+      color: #082f49;
+      border: 1px solid #0284c7;
+      box-shadow: 0 1px 6px rgba(56, 189, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      opacity: 1;
+      font-weight: 800;
+    }
+    .ice-wall-btn.is-off {
+      background: rgba(47, 51, 49, 0.22);
+      color: rgba(39, 41, 40, 0.55);
+      border: 1px solid rgba(31, 34, 33, 0.22);
+      opacity: 0.28;
+      filter: grayscale(1);
+      font-weight: 600;
+    }
+    .ice-wall-btn:hover { filter: brightness(1.06); opacity: 0.85; }
+
+    /* Horizontal Skill Picker Popover */
+    .skill-picker-popover {
+      position: fixed;
+      z-index: 9999;
+      min-width: 390px;
+      max-width: min(94vw, 480px);
+      background-color: #faf6eb;
+      border: 2px solid #3d634d;
+      border-radius: 14px;
+      box-shadow: 0 18px 40px -10px rgba(39, 41, 40, 0.28), 0 4px 12px rgba(61, 99, 77, 0.14);
+      padding: 12px;
+      animation: slideIn 0.14s ease-out forwards;
+    }
+    .skill-picker-item {
+      border: none;
+      outline-width: 1px;
+      outline-style: solid;
+      outline-offset: -1px;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .skill-picker-item:hover { filter: brightness(0.95); transform: translateY(-1px); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter { animation: slideIn 0.22s ease-out forwards; }
+
+    /* Leader Name Badge */
+    .leader-name-badge {
+      font-weight: 800;
+      color: #451a03;
+      background: linear-gradient(135deg, #fde047 0%, #fb923c 100%);
+      border: 1.5px solid #92400e;
+      box-shadow: 0 1px 3px rgba(146, 64, 14, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      padding: 1px 7px;
+      border-radius: 6px;
+      text-shadow: 0 0 1px rgba(255, 255, 255, 0.35);
+    }
+    .leader-toggle-btn { transition: transform 0.12s ease, opacity 0.15s ease; }
+    .leader-toggle-btn:hover { transform: scale(1.15); }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-forest/20 selection:text-charcoal">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Horizontal Skill Picker Popover -->
+  <div id="skill-picker-popover" class="skill-picker-popover hidden" onclick="event.stopPropagation()"></div>
+
+  <!-- App Container -->
+  <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-4 flex flex-col gap-4">
+
+    <!-- HEADER & TOOLBAR -->
+    <header class="bg-ivoryLight/95 backdrop-blur-md border-2 border-forest/30 rounded-2xl p-4 shadow-md">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-xl bg-forest border border-charcoal/20 flex items-center justify-center shrink-0 text-ivoryLight shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 9-7 10-3.5-1-7-5-7-10V7l7-4z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12.5l2 2 3.5-4" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 id="match-title" class="text-lg sm:text-xl font-extrabold text-charcoal tracking-tight">Bang Chiến Thứ 7</h1>
+              <span id="total-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-forest text-ivoryLight border border-forestDark">0/60 đã xếp</span>
+              <span id="leader-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold leader-name-badge">👑 Leader: 0/6</span>
+              <span id="unassigned-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-ivoryDeep text-charcoal border border-forest/35">Dự bị: 0</span>
+            </div>
+            <p class="text-xs sm:text-sm text-charcoalSoft mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>Thời gian: <strong id="match-time" class="text-charcoal">20:00 20/12</strong></span>
+              <span class="hidden sm:inline text-forest/50">•</span>
+              <span>Bấm tên PT để phóng to • Kéo-thả giữa các PT & Dự bị</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openImportModal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-ivoryLight hover:bg-ivoryDeep text-charcoal border border-forest/45 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+            <svg class="w-4 h-4 text-forest" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12"/></svg>
+            Nhập JSON
+          </button>
+          <button onclick="loadSampleData()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-forest/15 hover:bg-forest/25 text-forestDark border border-forest/40 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Nạp mẫu 60 người
+          </button>
+          <button onclick="autoAssignAllPartiesSkills()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-forest/15 hover:bg-forest/25 text-forestDark border border-forest/45 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            Tự xếp kỹ năng
+          </button>
+          <button onclick="openAddPlayerModal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-forest hover:bg-forestDark text-ivoryLight border border-forestDark transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Thêm người chơi
+          </button>
+          <button onclick="exportJSON()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-ivoryLight hover:bg-ivoryDeep text-charcoal border border-forest/45 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+            <svg class="w-4 h-4 text-forest" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 14l5 5m0 0l5-5m-5 5V4"/></svg>
+            Xuất JSON
+          </button>
+          <button onclick="copyDiscordSummary()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-charcoal hover:bg-black text-ivoryLight shadow-md border border-charcoal transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            Copy Discord
+          </button>
+        </div>
+      </div>
+
+      <!-- CLASS STATS BAR -->
+      <div class="mt-4 pt-3 border-t border-forest/20">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-charcoalSoft">Thống kê 8 Class (Real-time)</span>
+          <span id="overall-compliance" class="text-xs font-bold text-forest">Đạt chuẩn: 0/10 PT</span>
+        </div>
+        <div id="class-stats-bar" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2"></div>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+      <main class="xl:col-span-9 flex flex-col gap-5" id="groups-container"></main>
+
+      <aside class="xl:col-span-3 xl:sticky xl:top-4 bg-ivoryLight/95 border-2 border-forest/30 rounded-2xl p-4 shadow-md flex flex-col max-h-[82vh]">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-forest"></span>
+            <h2 class="text-sm font-bold text-charcoal uppercase tracking-wide">Dự bị / Chưa xếp</h2>
+          </div>
+          <span id="sidebar-unassigned-count" class="px-2 py-0.5 rounded-md text-xs font-bold bg-charcoal text-ivoryLight">0</span>
+        </div>
+
+        <div class="flex flex-col gap-2 mb-3">
+          <input id="sub-search" type="text" oninput="renderUnassigned()" placeholder="Tìm theo tên..." class="w-full px-3 py-2 rounded-xl text-xs bg-ivory border border-forest/35 text-charcoal placeholder-charcoalSoft/70 focus:outline-none focus:border-forest focus:ring-1 focus:ring-forest" />
+          <select id="sub-class-filter" onchange="renderUnassigned()" class="w-full px-3 py-2 rounded-xl text-xs bg-ivory border border-forest/35 text-charcoal focus:outline-none focus:border-forest focus:ring-1 focus:ring-forest">
+            <option value="ALL">Tất cả Class</option>
+          </select>
+        </div>
+
+        <div id="unassigned-list" data-zone="unassigned" ondragover="handleContainerDragOver(event)" ondragleave="handleContainerDragLeave(event)" ondrop="handleDropOnContainer(event, 'unassigned')" class="flex-1 overflow-y-auto pr-1 flex flex-col gap-2 min-h-[220px] p-2 rounded-xl border border-dashed border-forest/40 bg-ivory/70 transition"></div>
+
+        <p class="text-[11px] text-charcoalSoft mt-2 text-center">
+          Thả thành viên vào đây để đưa về Dự bị. Thả đè lên người trong PT đầy để tráo đổi (Swap).
+        </p>
+      </aside>
+    </div>
+  </div>
+
+  <!-- MODAL: ZOOM PARTY DETAIL -->
+  <div id="party-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/60 backdrop-blur-sm p-3 sm:p-6" onclick="if(event.target === this) closePartyDetailModal()">
+    <div class="bg-ivoryLight border-2 border-forest rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="flex items-start justify-between gap-3 px-5 py-4 bg-forest text-ivoryLight">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="modal-pt-group" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-charcoal/40 text-ivoryLight">DEF BOT</span>
+            <h3 id="modal-pt-name" class="text-lg sm:text-xl font-extrabold truncate">PT 1</h3>
+            <span id="modal-pt-count" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-ivoryLight text-forestDark">6/6</span>
+          </div>
+          <p id="modal-pt-hint" class="text-xs text-ivory/90 mt-1"></p>
+        </div>
+        <button onclick="closePartyDetailModal()" class="w-8 h-8 rounded-lg bg-charcoal/25 hover:bg-charcoal/45 text-ivoryLight flex items-center justify-center text-xl leading-none cursor-pointer transition shrink-0">&times;</button>
+      </div>
+      <div class="p-4 sm:p-6 overflow-y-auto flex flex-col gap-4 flex-1 bg-ivory/40">
+        <div id="modal-pt-status" class="text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl border"></div>
+        <div id="modal-pt-members" class="flex flex-col gap-2.5"></div>
+        <div id="modal-pt-quick-add" class="pt-3 border-t border-forest/20">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-charcoalSoft">Thêm nhanh từ Dự bị</span>
+            <span id="modal-pt-subs-info" class="text-[11px] text-charcoalSoft"></span>
+          </div>
+          <div id="modal-pt-subs-list" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-ivoryDeep border-t border-forest/25 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-charcoalSoft">Mọi thay đổi kỹ năng, Tường Băng & thành viên được đồng bộ trực tiếp.</span>
+        <button onclick="closePartyDetailModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-charcoal hover:bg-black text-ivoryLight cursor-pointer transition">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORT JSON -->
+  <div id="import-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/60 backdrop-blur-sm p-4">
+    <div class="bg-ivoryLight border-2 border-forest rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-forest/20 bg-ivoryDeep">
+        <h3 class="text-base font-bold text-charcoal">Nhập dữ liệu JSON từ Bot Discord</h3>
+        <button onclick="closeImportModal()" class="text-charcoalSoft hover:text-charcoal text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 flex flex-col gap-4 overflow-y-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <label class="px-4 py-2.5 rounded-xl bg-forest hover:bg-forestDark text-ivoryLight border border-forestDark text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            Chọn file bang_chien_result.json
+            <input type="file" id="json-file-input" accept=".json,application/json" class="hidden" onchange="handleFileUpload(event)" />
+          </label>
+          <span class="text-xs text-charcoalSoft">Hoặc dán trực tiếp nội dung JSON vào ô bên dưới:</span>
+        </div>
+        <textarea id="json-paste-area" rows="11" placeholder='{ "title": "Bang Chiến Thứ 7", "time": "20:00 20/12", "assignment": { "parties": [...], "unassigned": [...] } }' class="w-full p-3 rounded-xl bg-ivory border border-forest/35 text-xs font-mono text-charcoal placeholder-charcoalSoft/60 focus:outline-none focus:border-forest focus:ring-1 focus:ring-forest"></textarea>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeImportModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-ivoryDeep hover:bg-ivory text-charcoal border border-forest/30 cursor-pointer">Hủy</button>
+          <button onclick="applyPastedJSON()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-forest hover:bg-forestDark text-ivoryLight cursor-pointer">Nạp dữ liệu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD PLAYER -->
+  <div id="add-player-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/60 backdrop-blur-sm p-4">
+    <div class="bg-ivoryLight border-2 border-forest rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-forest/20 bg-ivoryDeep">
+        <h3 class="text-base font-bold text-charcoal">Thêm người chơi mới (vào Dự bị)</h3>
+        <button onclick="closeAddPlayerModal()" class="text-charcoalSoft hover:text-charcoal text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <form onsubmit="submitAddPlayer(event)" class="p-5 flex flex-col gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-charcoal mb-1.5">Tên nhân vật / Discord</label>
+          <input id="new-player-name" type="text" required placeholder="VD: KiếmVôTình" class="w-full px-3 py-2.5 rounded-xl bg-ivory border border-forest/35 text-sm text-charcoal focus:outline-none focus:border-forest focus:ring-1 focus:ring-forest" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-charcoal mb-1.5">Class</label>
+          <select id="new-player-class" class="w-full px-3 py-2.5 rounded-xl bg-ivory border border-forest/35 text-sm text-charcoal focus:outline-none focus:border-forest focus:ring-1 focus:ring-forest"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-charcoal mb-1.5">Kỹ năng (để trống sẽ tự động gán theo Class)</label>
+          <select id="new-player-skill" class="w-full px-3 py-2.5 rounded-xl bg-ivory border border-forest/35 text-sm text-charcoal focus:outline-none focus:border-forest focus:ring-1 focus:ring-forest">
+            <option value="">-- Tự động theo Class --</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddPlayerModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-ivoryDeep hover:bg-ivory text-charcoal border border-forest/30 cursor-pointer">Hủy</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-charcoal hover:bg-black text-ivoryLight cursor-pointer">Thêm vào Dự bị</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, SKILLS & CLASS METADATA
+    // =========================================================================
+    const SKILLS = [
+      { value: 'TCĐ', label: 'TCĐ', bg: 'linear-gradient(135deg, #f8fafc 0%, #dbe2ea 100%)', color: '#334155', outline: 'rgba(100, 116, 139, 0.80)' },
+      { value: 'ĐIỆP VŨ', label: 'ĐIỆP VŨ', bg: 'linear-gradient(135deg, #a8eef0 0%, #ffb7a5 100%)', color: '#3d2c2e', outline: 'rgba(220, 110, 90, 0.82)' },
+      { value: 'TRƯỜNG CA', label: 'TRƯỜNG CA', bg: 'linear-gradient(135deg, #f7fcfd 0%, #a9e6f0 100%)', color: '#164e63', outline: 'rgba(56, 163, 184, 0.82)' },
+      { value: 'TUYỆT KỸ TỐ VẤN', label: 'TUYỆT KỸ TỐ VẤN', bg: 'linear-gradient(135deg, #c6f6d5 0%, #f7fff9 100%)', color: '#1e4620', outline: 'rgba(56, 161, 105, 0.80)' },
+      { value: 'QUÂN QUANG', label: 'QUÂN QUANG', bg: 'linear-gradient(135deg, #faf7ff 0%, #d8c2f8 100%)', color: '#4c1d95', outline: 'rgba(139, 92, 246, 0.78)' },
+      { value: 'QUÂN THIÊN', label: 'QUÂN THIÊN', bg: 'linear-gradient(135deg, #fef0a6 0%, #ffcca3 100%)', color: '#78350f', outline: 'rgba(217, 130, 43, 0.82)' },
+      { value: 'PHÁP THIÊN', label: 'PHÁP THIÊN', bg: 'linear-gradient(135deg, #ffd4a8 0%, #ffa8a8 100%)', color: '#7f1d1d', outline: 'rgba(220, 90, 90, 0.80)' },
+      { value: 'KIẾM PHÁ', label: 'KIẾM PHÁ', bg: 'linear-gradient(135deg, #b8d4ff 0%, #a8ecf0 100%)', color: '#1e3a8a', outline: 'rgba(59, 130, 246, 0.80)' },
+      { value: 'ĐẰNG LONG', label: 'ĐẰNG LONG', bg: 'linear-gradient(135deg, #e6cdb5 0%, #f2b88b 100%)', color: '#5c2d16', outline: 'rgba(180, 100, 50, 0.82)' },
+      { value: 'GẬY KHỈ', label: 'GẬY KHỈ', bg: 'linear-gradient(135deg, #ffd8b1 0%, #ff9ea5 100%)', color: '#7f1d1d', outline: 'rgba(214, 80, 95, 0.80)' },
+      { value: 'KHAI', label: 'KHAI', bg: 'linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%)', color: '#1e293b', outline: 'rgba(71, 85, 105, 0.80)' },
+    ];
+
+    const SKILL_CATEGORIES = [
+      { id: 'support', title: '1. Healer - Support', skills: ['TCĐ', 'ĐIỆP VŨ', 'TRƯỜNG CA', 'TUYỆT KỸ TỐ VẤN'] },
+      { id: 'def', title: '2. Def', skills: ['KIẾM PHÁ', 'KHAI', 'ĐẰNG LONG'] },
+      { id: 'atk', title: '3. Công', skills: ['QUÂN THIÊN', 'PHÁP THIÊN', 'QUÂN QUANG', 'GẬY KHỈ'] },
+    ];
+
+    const FORBIDDEN_DEF_SKILLS = ['PHÁP THIÊN', 'QUÂN THIÊN', 'QUÂN QUANG', 'GẬY KHỈ'];
+
+    function getSkillMeta(skillValue) {
+      return SKILLS.find(s => s.value === skillValue) || null;
+    }
+
+    function isSkillAllowedForClass(skillValue, memberClass) {
+      if (skillValue === 'TUYỆT KỸ TỐ VẤN' && memberClass !== 'Tố Vấn') return false;
+      if (skillValue === 'ĐẰNG LONG' && memberClass !== 'Huyết Hà') return false;
+      return true;
+    }
+
+    function getSkillSelectStyle(skillValue) {
+      const sk = getSkillMeta(skillValue);
+      if (!sk) return 'background: #f5efe0; color: #6b7280; outline: 1px solid rgba(107, 114, 128, 0.55);';
+      return `background: ${sk.bg}; color: ${sk.color}; outline: 1px solid ${sk.outline};`;
+    }
+
+    const CLASS_META = {
+      'Thiết Y': { role: 'TANKER', badge: 'bg-amber-200/75 text-amber-900 border-amber-700/35', dot: 'bg-amber-600', short: 'TY', rgb: '180, 83, 9', img: '18.png' },
+      'Tố Vấn': { role: 'HEALER', badge: 'bg-pink-200/75 text-pink-900 border-pink-700/35', dot: 'bg-pink-600', short: 'TV', rgb: '190, 24, 93', img: '14_2.png' },
+      'Toái Mộng': { role: 'DPS', badge: 'bg-cyan-200/75 text-cyan-900 border-cyan-700/35', dot: 'bg-cyan-600', short: 'TM', rgb: '14, 116, 144', img: '16_2.png' },
+      'Huyền Cơ': { role: 'DPS', badge: 'bg-yellow-200/75 text-yellow-900 border-yellow-700/35', dot: 'bg-yellow-600', short: 'HC', rgb: '161, 98, 7', img: '12_2.png' },
+      'Huyết Hà': { role: 'DPS', badge: 'bg-red-200/75 text-red-900 border-red-700/35', dot: 'bg-red-600', short: 'HH', rgb: '185, 28, 28', img: '17_2.png' },
+      'Long Ngâm': { role: 'DPS', badge: 'bg-emerald-200/75 text-emerald-900 border-emerald-700/35', dot: 'bg-emerald-600', short: 'LN', rgb: '4, 120, 87', img: '15_2.png' },
+      'Cửu Linh': { role: 'DPS', badge: 'bg-purple-200/75 text-purple-900 border-purple-700/35', dot: 'bg-purple-600', short: 'CL', rgb: '126, 34, 206', img: '13_2.png' },
+      'Thần Tương': { role: 'DPS', badge: 'bg-blue-200/75 text-blue-900 border-blue-700/35', dot: 'bg-blue-600', short: 'TT', rgb: '29, 78, 216', img: '1_2.png' },
+    };
+
+    const ALL_CLASSES = Object.keys(CLASS_META);
+
+    const CLASS_ICONS = {
+      'Toái Mộng': `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor" aria-label="Toái Mộng"><defs><mask id="tm-cut-mask"><rect x="0" y="0" width="100" height="100" fill="white" /><path d="M29 48 L52 83" stroke="black" stroke-width="3.4" stroke-linecap="round" /><path d="M18 27 L27 21 M23 35 L32 29 M28 43 L37 37" stroke="black" stroke-width="2.4" /></mask></defs><g mask="url(#tm-cut-mask)"><path d="M17 19l9-6 17 26-9 6-17-26z"/><path d="M27 50l23-15 3 4-23 15-3-4z"/><path d="M15 47l27-17 31 48-10 6-48-37z" opacity="0.95"/><path d="M36 46l9-6 27 42-9 5-27-41z"/><path d="M14 48l10-6 29 43-9 5-30-42z"/><path d="M44 17c18-1 33 13 33 32 0 12-6 23-16 29l-6-7c7-5 11-13 11-22 0-12-8-22-19-24l5-4-8-4z"/><path d="M77 21c10 10 15 24 12 39-3 15-13 27-27 32l-2-4c12-6 21-17 23-30 2-12-2-25-9-35l3-2z"/><path d="M4 44c0 24 18 45 43 47 16 1 31-6 41-19-10 7-23 11-36 10 3-3 5-6 6-10-12 4-26 2-36-6-8-6-13-14-18-22z"/></g></svg>`,
+      'Thiết Y': `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor" aria-label="Thiết Y"><path d="M47 12C33 9 20 15 16 26c-2 5 0 12 4 16 4 4 8 6 7 12-1 5-8 8-8 16 0 11 12 20 28 24V79c-10-4-17-10-17-17 0-5 5-7 7-12 2-6-2-12-7-16-3-3-4-7-2-10 3-4 10-5 19-2V12z"/><path d="M53 12c14-3 27 3 31 14 2 5 0 12-4 16-4 4-8 6-7 12 1 5 8 8 8 16 0 11-12 20-28 24V79c10-4 17-10 17-17 0-5-5-7-7-12-2-6 2-12 7-16 3-3 4-7 2-10-3-4-10-5-19-2V12z"/><path d="M46 28l-6 10 6 10v24c-6-3-10-7-10-12 0-3 3-5 4-8 2-4-1-8-4-12-2-3-2-6 0-8 2-3 6-4 10-4z"/><path d="M54 28l6 10-6 10v24c6-3 10-7 10-12 0-3-3-5-4-8-2-4 1-8 4-12 2-3 2-6 0-8-2-3-6-4-10-4z"/><path d="M50 22l5 8-5 8-5-8 5-8z"/></svg>`,
+      'Huyền Cơ': `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor" aria-label="Huyền Cơ"><defs><mask id="hc-cut-mask"><rect x="0" y="0" width="100" height="100" fill="white" /><path d="M52 47 L81 18 M46 56 L86 35 M44 64 L80 54 M43 70 L74 69" stroke="black" stroke-width="2.6" stroke-linecap="round" /></mask></defs><g mask="url(#hc-cut-mask)"><path d="M52 38c-10-1-20 3-26 11l4 4c5-6 13-10 22-9v-6z"/><path d="M12 41c-5 10-5 22 0 32l6-3c-4-8-4-18 0-26l-6-3z"/><path d="M23 78c12 8 28 9 41 2l-4-6c-11 5-23 5-33-1l-4 5z"/><path d="M35 86c10 2 21 0 30-5l-2-4c-8 4-18 6-27 4l-1 5z"/><path d="M14 82l12-16-8-5 15-16 5 4 11-9c12-13 24-26 32-34l-3 22 10-14-5 22 14-14-14 23 11-3-20 15 11 4-23 4 13 6-26 1-28 9z"/></g></svg>`,
+      'Huyết Hà': `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor" aria-label="Huyết Hà"><path d="M7 11l31 28-8 9-14 1-9-38z"/><path d="M35 43l5-4 17 37-6 3-16-36z"/><path d="M32 52c8-8 20-8 27 0 6 7 12 7 19 6-9 5-19 8-28 5-7-2-13-1-18 4l0-15z"/><path d="M62 20c14 7 25 21 27 37 2 18-8 34-26 39-17 5-35-3-45-18-5-8-7-17-6-26 2 10 8 19 17 24-2-4-2-8 0-12 7 9 18 14 30 13 15-2 26-14 26-29 0-11-6-21-15-28l-8 0z"/><path d="M64 16c12 4 21 13 25 25-5-6-11-11-18-14l-7-11z"/></svg>`,
+      'Thần Tương': `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor" aria-label="Thần Tương"><defs><mask id="tt-cut-mask"><rect x="0" y="0" width="100" height="100" fill="white" /><path d="M 16 64 Q 30 72 49 80" stroke="black" stroke-width="2.1" stroke-linecap="round" fill="none" /><circle cx="50" cy="80" r="2.6" fill="black" /><path d="M 18 48 Q 30 61 55 75" stroke="black" stroke-width="2.4" stroke-linecap="round" fill="none" /><circle cx="55.5" cy="75" r="2.8" fill="black" /><path d="M 35 28 Q 30 48 60 70" stroke="black" stroke-width="2.6" stroke-linecap="round" fill="none" /><circle cx="60" cy="70" r="2.9" fill="black" /><path d="M 55 57 C 56 49 62 46 69 47 C 76 48 79 54 78 60 C 77 66 70 70 63 68 C 58 66 55 62 55 57 Z" fill="black" /><path d="M 46 53 C 45 43 52 34 61 28 C 59 36 53 43 49 52 Z" fill="black" /></mask></defs><path mask="url(#tt-cut-mask)" d="M 56 93 C 47 82, 34 78, 25 73 C 19 69, 16 64, 15 62 C 18 62, 21 63, 25 65 C 20 60, 17 53, 17 47 C 19 48, 22 50, 25 53 C 21 43, 22 33, 29 27 C 31 25, 34 24, 35 24 C 31 32, 31 40, 35 46 C 32 34, 37 22, 43 13 C 46 9, 46 6, 46 5 C 53 10, 60 19, 60 28 C 60 35, 55 40, 51 45 C 54 41, 59 36, 62 32 C 63 36, 62 41, 59 44 C 64 41, 70 40, 76 42 C 84 45, 89 53, 88 61 C 87 69, 80 75, 73 79 C 67 83, 61 88, 56 93 Z" /></svg>`,
+      'Tố Vấn': `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor" aria-label="Tố Vấn"><path d="M51 12c-22 0-40 18-40 40s18 40 40 40c10 0 20-4 27-11l-3-3c-6 6-15 10-24 10-19 0-35-16-35-36s16-35 35-35c12 0 23 6 29 16l3-2c-7-11-19-19-32-19z"/><path d="M47 22c-16 1-29 14-29 30 0 16 12 29 28 30v-4c-14-1-24-12-24-26 0-14 11-25 25-26v-4z"/><circle cx="33" cy="27" r="6"/><circle cx="27" cy="84" r="6.2"/><path d="M51 14c14 12 24 28 24 46 0 12-5 24-15 31 6-9 8-20 4-30-4-12-13-22-24-27 4-7 7-14 11-20z"/><path d="M45 35c15 0 28 11 30 26-8-6-18-8-27-5-3-7-4-14-3-21z"/><path d="M62 12c16 8 27 24 28 43 1 11-3 22-10 30 4-10 5-21 1-31-4-12-11-23-19-32V12z"/></svg>`,
+      'Long Ngâm': `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor" aria-label="Long Ngâm"><defs><mask id="ln-cut-mask"><rect x="0" y="0" width="100" height="100" fill="white" /><circle cx="45" cy="40" r="6.5" fill="black" /><path d="M48 48 L48 80" stroke="black" stroke-width="2.2" /></mask></defs><g mask="url(#ln-cut-mask)"><path d="M12 52c-1 23 16 42 38 42 24 0 42-19 42-42 0-12-5-23-13-31l-4 3c6 7 10 16 10 26 0 18-14 33-32 34-18 1-34-12-37-30l-4-2z"/><path d="M79 44c5 6 7 14 5 22l-6-4c1-5 1-11-1-16l2-2z"/><path d="M50 7l6 6-6 6-6-6 6-6z"/><path d="M47 16h6v14h-6z"/><path d="M53 22c7 2 12 8 12 16 0 9-6 16-14 18v-8c4-1 7-5 7-9 0-5-3-9-8-10-4-1-8 2-10 5h-9c2-6 7-11 13-12 3-1 6-1 9 0z"/><path d="M42 28c-6 0-11 3-14 8 5 1 9 0 13-2l1-6z"/><path d="M42 48h11v33c-2 2-5 3-7 2l-4-2V48z"/><path d="M12 31l7-5 12 13-7 5-12-13z"/><path d="M9 40l15-12 3 4-15 12-3-4z"/><path d="M24 41l7-5 32 37-7 5-32-37z"/></g></svg>`,
+      'Cửu Linh': `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor" aria-label="Cửu Linh"><path d="M23 11c9 1 16 7 16 14 0 5-4 9-9 9-6 0-10-5-10-11 0-5 1-9 3-12z"/><path d="M54 18c3 11 11 18 22 18 6 0 11-2 15-5-4 12-15 20-27 20-11 0-21-7-24-18 5 1 10-1 14-5l0-10z"/><path d="M15 36c11 0 20 8 22 19 2 11-4 22-15 26-5 2-10 2-15 0 10-5 16-15 15-26-1-7-4-14-7-19z"/><path d="M45 26l19 14-7 22H33L26 42l19-16z"/><path d="M77 44c2 10-1 20-9 27-6 5-14 7-22 6-8-1-15-5-20-11 7 2 14 2 20-1-3-4-4-9-3-14 6 4 12 6 19 5 6-1 11-5 15-12z"/><path d="M62 72c10-2 20 3 23 12 3 9-4 17-15 17-12 0-24-7-31-18-4-6-9-9-16-8 8-6 19-6 27 1 5 4 11 5 16 2 3-2 4-4 2-6-2-2-4-2-6 0z"/></svg>`,
+    };
+
+    function getClassIconHtml(cls, sizeClass = 'w-5 h-5') {
+      const meta = CLASS_META[cls] || { rgb: '87, 83, 78', img: '' };
+      const iconSvg = CLASS_ICONS[cls] || '';
+      if (meta.img) {
+        return `
+          <span class="pointer-events-none select-none shrink-0 inline-flex items-center justify-center ${sizeClass} drop-shadow-[0_1px_1px_rgba(39,41,40,0.28)]" style="color: rgb(${meta.rgb});" title="${escapeHtml(cls)}">
+            <img src="${escapeHtml(meta.img)}" alt="${escapeHtml(cls)}" class="w-full h-full object-contain" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';" />
+            <span class="w-full h-full hidden items-center justify-center">${iconSvg}</span>
+          </span>
+        `;
+      }
+      return `<span class="pointer-events-none select-none shrink-0 inline-flex items-center justify-center ${sizeClass}" style="color: rgb(${meta.rgb});" title="${escapeHtml(cls)}">${iconSvg}</span>`;
+    }
+
+    const PARTY_RULES = {
+      def_bot_1: { group_name: 'DEF BOT', party_name: 'PT 1', required: { 'Thiết Y': 1, 'Tố Vấn': 2, 'Cửu Linh': 1, 'Huyết Hà': 1 }, maxClass: { 'Toái Mộng': 0 }, hint: '1 TY • 2 TV • 1 CL • 1 HH • 1 DPS (không Toái)' },
+      def_bot_2: { group_name: 'DEF BOT', party_name: 'PT 2', required: { 'Tố Vấn': 2, 'Cửu Linh': 1, 'Huyết Hà': 1, 'Toái Mộng': 1 }, maxClass: { 'Toái Mộng': 1 }, hint: '2 TV • 1 CL • 1 HH • 1 TM • 1 DPS (chỉ 1 Toái)' },
+      def_top_1: { group_name: 'DEF TOP', party_name: 'PT 1', required: { 'Thiết Y': 1, 'Tố Vấn': 2, 'Cửu Linh': 1, 'Huyết Hà': 1 }, maxClass: { 'Toái Mộng': 0 }, hint: '1 TY • 2 TV • 1 CL • 1 HH • 1 DPS (không Toái)' },
+      def_top_2: { group_name: 'DEF TOP', party_name: 'PT 2', required: { 'Tố Vấn': 2, 'Cửu Linh': 1, 'Huyết Hà': 1, 'Toái Mộng': 1 }, maxClass: { 'Toái Mộng': 1 }, hint: '2 TV • 1 CL • 1 HH • 1 TM • 1 DPS (chỉ 1 Toái)' },
+      atk_left_1: { group_name: 'TRỤ CÁNH TRÁI (CÔNG)', party_name: 'PT 1 (Trụ)', required: { 'Tố Vấn': 2, 'Thiết Y': 1 }, prefer: 'Huyền Cơ', hint: '2 TV • 1 TY • 3 DPS (ưu tiên Huyền Cơ)' },
+      atk_left_2: { group_name: 'TRỤ CÁNH TRÁI (CÔNG)', party_name: 'PT 2 (Trụ)', required: { 'Tố Vấn': 2 }, prefer: 'Huyền Cơ', hint: '2 TV • 4 DPS (ưu tiên Huyền Cơ)' },
+      atk_left_3: { group_name: 'TRỤ CÁNH TRÁI (CÔNG)', party_name: 'PT 3 (Bảo tiêu)', required: { 'Thiết Y': 1, 'Huyết Hà': 1, 'Tố Vấn': 2, 'Cửu Linh': 1 }, hint: '1 TY • 1 HH • 2 TV • 1 CL • 1 DPS' },
+      atk_right_1: { group_name: 'TRỤ CÁNH PHẢI (CÔNG)', party_name: 'PT 1 (Trụ)', required: { 'Tố Vấn': 2, 'Thiết Y': 1 }, prefer: 'Huyền Cơ', hint: '2 TV • 1 TY • 3 DPS (ưu tiên Huyền Cơ)' },
+      atk_right_2: { group_name: 'TRỤ CÁNH PHẢI (CÔNG)', party_name: 'PT 2 (Trụ)', required: { 'Tố Vấn': 2 }, prefer: 'Huyền Cơ', hint: '2 TV • 4 DPS (ưu tiên Huyền Cơ)' },
+      atk_right_3: { group_name: 'TRỤ CÁNH PHẢI (CÔNG)', party_name: 'PT 3 (Bảo tiêu)', required: { 'Thiết Y': 1, 'Huyết Hà': 1, 'Tố Vấn': 2, 'Cửu Linh': 1 }, hint: '1 TY • 1 HH • 2 TV • 1 CL • 1 DPS' },
+    };
+
+    const GROUP_ORDER = [
+      { key: 'DEF BOT', headerBg: 'bg-forest text-ivoryLight', dot: 'bg-ivoryLight', label: 'ĐOÀN DEF — DEF BOT (2 PT)' },
+      { key: 'DEF TOP', headerBg: 'bg-forestDark text-ivoryLight', dot: 'bg-ivoryLight', label: 'ĐOÀN DEF — DEF TOP (2 PT)' },
+      { key: 'TRỤ CÁNH TRÁI (CÔNG)', headerBg: 'bg-charcoal text-ivoryLight', dot: 'bg-forestLight', label: 'ĐOÀN CÔNG — TRỤ CÁNH TRÁI (3 PT)' },
+      { key: 'TRỤ CÁNH PHẢI (CÔNG)', headerBg: 'bg-charcoal text-ivoryLight', dot: 'bg-forestLight', label: 'ĐOÀN CÔNG — TRỤ CÁNH PHẢI (3 PT)' },
+    ];
+
+    // =========================================================================
+    // 2. AUTO SKILL ASSIGNMENT ENGINE
+    // =========================================================================
+    function getDefaultSkillByClass(cls) {
+      switch (cls) {
+        case 'Thiết Y': return 'TCĐ';
+        case 'Tố Vấn': return 'ĐIỆP VŨ';
+        case 'Cửu Linh': return 'KHAI';
+        case 'Huyền Cơ': return 'QUÂN THIÊN';
+        case 'Huyết Hà': return 'ĐẰNG LONG';
+        case 'Toái Mộng': return 'KIẾM PHÁ';
+        default: return '';
+      }
+    }
+
+    function isAutoIceWallSkill(skillValue) {
+      return skillValue === 'TCĐ' || skillValue === 'TUYỆT KỸ TỐ VẤN';
+    }
+
+    function isDefOrEscortParty(partyId) {
+      return partyId.startsWith('def_') || partyId === 'atk_left_3' || partyId === 'atk_right_3';
+    }
+
+    function autoAssignSkillsForPartyPair(ptA, ptB, isTower) {
+      const pair = [ptA, ptB].filter(Boolean);
+      let tcdAssigned = false;
+
+      for (const pt of pair) {
+        const members = pt.members;
+        members.forEach(m => { m.skill = ''; });
+
+        const healers = members.filter(m => m.class === 'Tố Vấn');
+        if (healers[0]) healers[0].skill = 'ĐIỆP VŨ';
+        if (healers[1]) healers[1].skill = 'TUYỆT KỸ TỐ VẤN';
+        for (let i = 2; i < healers.length; i++) healers[i].skill = 'TRƯỜNG CA';
+
+        if (!tcdAssigned) {
+          const tank = members.find(m => m.class === 'Thiết Y' && !m.skill);
+          if (tank) { tank.skill = 'TCĐ'; tcdAssigned = true; }
+        }
+
+        members.forEach(m => {
+          if (m.skill) return;
+          if (m.class === 'Cửu Linh') m.skill = 'KHAI';
+          else if (m.class === 'Huyết Hà') m.skill = 'ĐẰNG LONG';
+        });
+
+        if (!isTower) {
+          const tm = members.find(m => m.class === 'Toái Mộng' && !m.skill);
+          if (tm) tm.skill = 'KIẾM PHÁ';
+          else {
+            const fallbackDps = members.find(m => !m.skill && m.class !== 'Long Ngâm');
+            if (fallbackDps) fallbackDps.skill = 'KIẾM PHÁ';
+          }
+        } else {
+          const hc = members.find(m => m.class === 'Huyền Cơ' && !m.skill);
+          if (hc) hc.skill = 'QUÂN THIÊN';
+          else {
+            const fallbackQt = members.find(m => !m.skill);
+            if (fallbackQt) fallbackQt.skill = 'QUÂN THIÊN';
+          }
+          const remainingPool = ['PHÁP THIÊN', 'QUÂN QUANG', 'GẬY KHỈ'];
+          let poolIdx = 0;
+          members.forEach(m => {
+            if (!m.skill && !['Tố Vấn', 'Thiết Y', 'Cửu Linh', 'Huyết Hà'].includes(m.class)) {
+              m.skill = remainingPool[poolIdx % remainingPool.length];
+              poolIdx++;
+            }
+          });
+        }
+
+        if (!isTower) {
+          members.forEach(m => { if (FORBIDDEN_DEF_SKILLS.includes(m.skill)) m.skill = ''; });
+        }
+
+        // Chỉ tự động bật ON Tường Băng nếu kỹ năng là TCĐ (Thái Cực Đồ) hoặc TUYỆT KỸ TỐ VẤN; DPS không ON Tường Băng
+        members.forEach(m => {
+          const role = CLASS_META[m.class]?.role;
+          if (isAutoIceWallSkill(m.skill)) {
+            m.iceWall = true;
+          } else if (role === 'DPS') {
+            m.iceWall = false;
+          }
+        });
+      }
+    }
+
+    function autoAssignAllPartiesSkills(showNotify = true) {
+      const findPt = id => state.parties.find(p => p.party_id === id);
+      autoAssignSkillsForPartyPair(findPt('def_bot_1'), findPt('def_bot_2'), false);
+      autoAssignSkillsForPartyPair(findPt('def_top_1'), findPt('def_top_2'), false);
+      autoAssignSkillsForPartyPair(findPt('atk_left_1'), findPt('atk_left_2'), true);
+      autoAssignSkillsForPartyPair(findPt('atk_right_1'), findPt('atk_right_2'), true);
+      autoAssignSkillsForPartyPair(findPt('atk_left_3'), findPt('atk_right_3'), false);
+      renderAll();
+      if (activeModalPartyId) renderPartyDetailModal();
+      if (showNotify) showToast('Đã tự động xếp kỹ năng cho toàn bộ 10 PT.', 'success');
+    }
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    let state = { title: 'Bang Chiến Thứ 7', time: '20:00 20/12', parties: [], unassigned: [] };
+    let dragPayload = null;
+    let activeModalPartyId = null;
+    let activeSkillPicker = null;
+    const MAX_LEADERS = 6;
+
+    function createEmptyParties() {
+      return Object.entries(PARTY_RULES).map(([party_id, rule]) => ({
+        party_id,
+        group_name: rule.group_name,
+        party_name: rule.party_name,
+        members: [],
+      }));
+    }
+
+    // =========================================================================
+    // 4. SAMPLE DATA
+    // =========================================================================
+    function buildSampleData() {
+      let idCounter = 1001;
+      const makeP = (name, cls, skill = '', iceWall = false) => ({
+        user_id: String(idCounter++), name, class: cls, skill: skill || '', isLeader: false, iceWall: !!iceWall,
+      });
+
+      const sampleParties = [
+        { party_id: 'def_bot_1', group_name: 'DEF BOT', party_name: 'PT 1', members: [makeP('ThiếtGiápVương', 'Thiết Y'), makeP('HuyềnYên', 'Tố Vấn'), makeP('BạchLiên', 'Tố Vấn'), makeP('CửuU', 'Cửu Linh'), makeP('HuyếtSát', 'Huyết Hà'), makeP('ThanhLong', 'Long Ngâm')] },
+        { party_id: 'def_bot_2', group_name: 'DEF BOT', party_name: 'PT 2', members: [makeP('LạcTuyết', 'Tố Vấn'), makeP('MộngĐiệp', 'Tố Vấn'), makeP('UMinh', 'Cửu Linh'), makeP('LiệtHỏa', 'Huyết Hà'), makeP('VôẢnhĐao', 'Toái Mộng'), makeP('BăngPhách', 'Thần Tương')] },
+        { party_id: 'def_top_1', group_name: 'DEF TOP', party_name: 'PT 1', members: [makeP('BấtĐộngSơn', 'Thiết Y'), makeP('TửVi', 'Tố Vấn'), makeP('AnNhiên', 'Tố Vấn'), makeP('HồnẢnh', 'Cửu Linh'), makeP('XíchThương', 'Huyết Hà'), makeP('KiếmCa', 'Long Ngâm')] },
+        { party_id: 'def_top_2', group_name: 'DEF TOP', party_name: 'PT 2', members: [makeP('VânTử', 'Tố Vấn'), makeP('NgọcLộ', 'Tố Vấn'), makeP('ThiênDạ', 'Cửu Linh'), makeP('PháQuân', 'Huyết Hà'), makeP('DạHành', 'Toái Mộng'), makeP('HànGiang', 'Thần Tương')] },
+        { party_id: 'atk_left_1', group_name: 'TRỤ CÁNH TRÁI (CÔNG)', party_name: 'PT 1 (Trụ)', members: [makeP('SơnHà', 'Thiết Y'), makeP('MộcLan', 'Tố Vấn'), makeP('ThanhTrúc', 'Tố Vấn'), makeP('CơQuanTử', 'Huyền Cơ'), makeP('VũDực', 'Huyền Cơ'), makeP('ThiênCơ', 'Huyền Cơ')] },
+        { party_id: 'atk_left_2', group_name: 'TRỤ CÁNH TRÁI (CÔNG)', party_name: 'PT 2 (Trụ)', members: [makeP('ĐàoHoa', 'Tố Vấn'), makeP('HảiĐường', 'Tố Vấn'), makeP('CơVân', 'Huyền Cơ'), makeP('TinhThần', 'Huyền Cơ'), makeP('LôiĐình', 'Thần Tương'), makeP('NgạoThiên', 'Long Ngâm')] },
+        { party_id: 'atk_left_3', group_name: 'TRỤ CÁNH TRÁI (CÔNG)', party_name: 'PT 3 (Bảo tiêu)', members: [makeP('KimCương', 'Thiết Y'), makeP('ChiếnThần', 'Huyết Hà'), makeP('DiệpThu', 'Tố Vấn'), makeP('TốTâm', 'Tố Vấn'), makeP('MịẢnh', 'Cửu Linh'), makeP('ĐoạnHồn', 'Toái Mộng')] },
+        { party_id: 'atk_right_1', group_name: 'TRỤ CÁNH PHẢI (CÔNG)', party_name: 'PT 1 (Trụ)', members: [makeP('ThạchBàn', 'Thiết Y'), makeP('HươngTrầm', 'Tố Vấn'), makeP('LưuLy', 'Tố Vấn'), makeP('PhiYến', 'Huyền Cơ'), makeP('LinhCơ', 'Huyền Cơ'), makeP('VôCực', 'Huyền Cơ')] },
+        { party_id: 'atk_right_2', group_name: 'TRỤ CÁNH PHẢI (CÔNG)', party_name: 'PT 2 (Trụ)', members: [makeP('BíchNgọc', 'Tố Vấn'), makeP('ThuThủy', 'Tố Vấn'), makeP('HuyềnẢnh', 'Huyền Cơ'), makeP('ThiênMệnh', 'Thần Tương'), makeP('PhongLâm', 'Long Ngâm'), makeP('BáĐao', 'Toái Mộng')] },
+        { party_id: 'atk_right_3', group_name: 'TRỤ CÁNH PHẢI (CÔNG)', party_name: 'PT 3 (Bảo tiêu)', members: [makeP('ĐồngTường', 'Thiết Y'), makeP('HồngLiên', 'Huyết Hà'), makeP('KinhHồng', 'Tố Vấn'), makeP('TâmNiệm', 'Tố Vấn'), makeP('QuỷCốc', 'Cửu Linh'), makeP('TiêuDao', 'Long Ngâm')] },
+      ];
+
+      const sampleSubs = [
+        makeP('VânDu (Trễ)', 'Toái Mộng', getDefaultSkillByClass('Toái Mộng')),
+        makeP('TuyếtVũ (Sub)', 'Huyền Cơ', getDefaultSkillByClass('Huyền Cơ')),
+        makeP('TrầnPhong (Sub)', 'Thiết Y', getDefaultSkillByClass('Thiết Y')),
+      ];
+
+      return { title: 'Bang Chiến Thứ 7', time: '20:00 20/12', assignment: { parties: sampleParties, unassigned: sampleSubs, missing: [] } };
+    }
+
+    function loadSampleData() {
+      applyDataObject(buildSampleData(), true);
+      showToast('Đã nạp dữ liệu mẫu 60 người (+3 dự bị) và tự động xếp kỹ năng.', 'success');
+    }
+
+    // =========================================================================
+    // 5. LEADERS, ICE WALL, VALIDATION & STATS
+    // =========================================================================
+    function countLeaders() {
+      let count = 0;
+      for (const pt of state.parties) for (const m of pt.members) if (m.isLeader) count++;
+      for (const m of state.unassigned) if (m.isLeader) count++;
+      return count;
+    }
+
+    function toggleMemberLeader(sourceType, partyId, index) {
+      const arr = getMemberArray(sourceType, partyId);
+      if (!arr || !arr[index]) return;
+      const member = arr[index];
+      if (member.isLeader) {
+        member.isLeader = false;
+        showToast(`Đã bỏ quyền Leader của ${member.name}.`, 'info');
+      } else {
+        const currentCount = countLeaders();
+        if (currentCount >= MAX_LEADERS) {
+          showToast(`Đã đủ ${MAX_LEADERS}/${MAX_LEADERS} Leader!`, 'warning');
+          return;
+        }
+        member.isLeader = true;
+        showToast(`Đã chọn ${member.name} làm Leader (${currentCount + 1}/${MAX_LEADERS}).`, 'success');
+      }
+      renderAll();
+      if (activeModalPartyId) renderPartyDetailModal();
+    }
+
+    function toggleIceWall(sourceType, partyId, index) {
+      const arr = getMemberArray(sourceType, partyId);
+      if (!arr || !arr[index]) return;
+      arr[index].iceWall = !arr[index].iceWall;
+      renderGroups();
+      renderUnassigned();
+      if (activeModalPartyId) renderPartyDetailModal();
+    }
+
+    function getClassCounts(members) {
+      const counts = {};
+      for (const c of ALL_CLASSES) counts[c] = 0;
+      for (const m of members) counts[m.class] = (counts[m.class] || 0) + 1;
+      return counts;
+    }
+
+    function evaluateParty(pt) {
+      const rule = PARTY_RULES[pt.party_id];
+      const counts = getClassCounts(pt.members);
+      const issues = [];
+      if (!rule) return { ok: true, issues: [], counts };
+      for (const [cls, needed] of Object.entries(rule.required || {})) {
+        if ((counts[cls] || 0) < needed) issues.push(`Thiếu ${needed - (counts[cls] || 0)} ${cls}`);
+      }
+      for (const [cls, maxAllowed] of Object.entries(rule.maxClass || {})) {
+        if ((counts[cls] || 0) > maxAllowed) issues.push(`Dư ${cls} (${counts[cls]}/${maxAllowed})`);
+      }
+      if (pt.members.length < 6) issues.push(`Thiếu ${6 - pt.members.length} slot`);
+      return { ok: issues.length === 0 && pt.members.length === 6, issues, counts };
+    }
+
+    function computeAllClassStats() {
+      const totals = {}, assigned = {};
+      for (const c of ALL_CLASSES) { totals[c] = 0; assigned[c] = 0; }
+      for (const pt of state.parties) for (const m of pt.members) { assigned[m.class]++; totals[m.class]++; }
+      for (const m of state.unassigned) totals[m.class]++;
+      return { totals, assigned };
+    }
+
+    // =========================================================================
+    // 6. RENDER FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('match-title').textContent = state.title || 'Bang Chiến';
+      document.getElementById('match-time').textContent = state.time || 'Chưa đặt giờ';
+      const totalAssigned = state.parties.reduce((acc, p) => acc + p.members.length, 0);
+      const totalBadge = document.getElementById('total-badge');
+      totalBadge.textContent = `${totalAssigned}/60 đã xếp`;
+      totalBadge.className = totalAssigned === 60
+        ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-forest text-ivoryLight border border-forestDark'
+        : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-charcoal text-ivoryLight border border-charcoal';
+      document.getElementById('unassigned-count-badge').textContent = `Dự bị: ${state.unassigned.length}`;
+      document.getElementById('sidebar-unassigned-count').textContent = state.unassigned.length;
+      const leaderBadge = document.getElementById('leader-count-badge');
+      if (leaderBadge) leaderBadge.textContent = `👑 Leader: ${countLeaders()}/${MAX_LEADERS}`;
+      renderClassStatsBar();
+      renderGroups();
+      renderUnassigned();
+    }
+
+    function renderClassStatsBar() {
+      const { totals, assigned } = computeAllClassStats();
+      document.getElementById('class-stats-bar').innerHTML = ALL_CLASSES.map(cls => {
+        const meta = CLASS_META[cls];
+        return `
+          <div class="rounded-xl border border-forest/30 px-2.5 py-2 bg-ivory flex items-center justify-between gap-2 shadow-sm">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full ${meta.dot} shrink-0"></span>
+                <span class="text-xs font-bold text-charcoal truncate">${cls}</span>
+              </div>
+              <div class="text-[10px] text-charcoalSoft font-medium">${meta.role}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-sm font-extrabold text-forest leading-none">${assigned[cls]}</div>
+              <div class="text-[10px] text-charcoalSoft">/${totals[cls]}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMemberCard(member, sourceType, partyId, index) {
+      const meta = CLASS_META[member.class] || { role: 'DPS', badge: 'bg-stone-200 text-stone-800 border-stone-400', short: '?', rgb: '87, 83, 78' };
+      const pidAttr = partyId ? `'${partyId}'` : 'null';
+      const rgb = meta.rgb || '87, 83, 78';
+      const isInParty = sourceType === 'party';
+      const fillAlpha = isInParty ? 0.14 : 0.12;
+      const borderAlpha = isInParty ? 0.42 : 0.35;
+      const cardStyle = `background-color: rgba(${rgb}, ${fillAlpha}); border-color: rgba(${rgb}, ${borderAlpha});`;
+      const selectedSkill = member.skill || '';
+      const skillStyle = getSkillSelectStyle(selectedSkill);
+      const skillLabel = selectedSkill || '-- Kỹ năng --';
+      const isLeader = !!member.isLeader;
+      const isIceOn = !!member.iceWall;
+
+      return `
+        <div
+          draggable="true"
+          ondragstart="handleDragStart(event, '${sourceType}', ${pidAttr}, ${index})"
+          ondragend="handleDragEnd(event)"
+          ondragover="handleMemberDragOver(event)"
+          ondragleave="handleMemberDragLeave(event)"
+          ondrop="handleDropOnMember(event, '${sourceType}', ${pidAttr}, ${index})"
+          style="${cardStyle}"
+          class="group relative overflow-hidden flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg border cursor-grab active:cursor-grabbing transition select-none shadow-sm"
+          title="Kéo để di chuyển hoặc thả đè để tráo đổi"
+        >
+          <div class="relative z-10 flex items-center gap-1.5 min-w-0 flex-1">
+            ${getClassIconHtml(member.class, 'w-5 h-5')}
+            <span class="${isLeader ? 'leader-name-badge text-[11px] truncate' : 'text-[11px] font-bold text-charcoal truncate'}">${escapeHtml(member.name)}</span>
+          </div>
+
+          <div class="relative z-10 flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              draggable="false"
+              ondragstart="event.preventDefault(); event.stopPropagation()"
+              onmousedown="event.stopPropagation()"
+              onclick="event.stopPropagation(); toggleMemberLeader('${sourceType}', ${pidAttr}, ${index})"
+              title="${isLeader ? 'Bỏ chọn Leader' : 'Chọn làm Leader (tối đa 6)'}"
+              class="leader-toggle-btn w-4 h-4 rounded flex items-center justify-center text-[11px] shrink-0 cursor-pointer ${isLeader ? 'opacity-100' : 'opacity-35 hover:opacity-90 grayscale'}"
+            >👑</button>
+            <button
+              type="button"
+              draggable="false"
+              ondragstart="event.preventDefault(); event.stopPropagation()"
+              onmousedown="event.stopPropagation()"
+              onclick="openSkillPicker(event, this, '${sourceType}', ${pidAttr}, ${index})"
+              title="Chọn kỹ năng"
+              style="${skillStyle}"
+              class="skill-select flex items-center justify-between gap-0.5 text-[9.5px] font-bold px-1.5 py-0.5 rounded-md focus:outline-none cursor-pointer w-[86px] transition"
+            >
+              <span class="truncate">${escapeHtml(skillLabel)}</span>
+              <svg class="w-2.5 h-2.5 opacity-70 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+            </button>
+            <button
+              type="button"
+              draggable="false"
+              ondragstart="event.preventDefault(); event.stopPropagation()"
+              onmousedown="event.stopPropagation()"
+              onclick="event.stopPropagation(); toggleIceWall('${sourceType}', ${pidAttr}, ${index})"
+              title="Bấm để Bật (Sáng) / Tắt (Tối) Tường Băng"
+              class="ice-wall-btn ${isIceOn ? 'is-on' : 'is-off'} px-1.5 py-0.5 rounded-md text-[9px] cursor-pointer"
+            >Tường Băng</button>
+            ${sourceType === 'party' ? `
+              <button onclick="event.stopPropagation(); moveMemberToUnassigned('${partyId}', ${index})" title="Đưa về Dự bị" class="w-4 h-4 rounded flex items-center justify-center text-charcoalSoft hover:text-ivoryLight hover:bg-charcoal opacity-60 group-hover:opacity-100 transition shrink-0 cursor-pointer">&times;</button>
+            ` : `
+              <button onclick="event.stopPropagation(); deleteUnassigned(${index})" title="Xóa" class="w-4 h-4 rounded flex items-center justify-center text-charcoalSoft hover:text-ivoryLight hover:bg-charcoal opacity-60 group-hover:opacity-100 transition shrink-0 cursor-pointer">&times;</button>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function updateMemberSkill(sourceType, partyId, index, value) {
+      const arr = getMemberArray(sourceType, partyId);
+      if (!arr || !arr[index]) return;
+      arr[index].skill = value || '';
+      if (isAutoIceWallSkill(arr[index].skill)) {
+        arr[index].iceWall = true;
+      }
+      closeSkillPicker();
+      renderGroups();
+      renderUnassigned();
+      if (activeModalPartyId) renderPartyDetailModal();
+    }
+
+    function openSkillPicker(event, triggerEl, sourceType, partyId, index) {
+      event.stopPropagation();
+      const popover = document.getElementById('skill-picker-popover');
+      if (activeSkillPicker && activeSkillPicker.sourceType === sourceType && activeSkillPicker.partyId === partyId && activeSkillPicker.index === index && !popover.classList.contains('hidden')) {
+        closeSkillPicker();
+        return;
+      }
+      const arr = getMemberArray(sourceType, partyId);
+      const member = arr && arr[index];
+      if (!member) return;
+      activeSkillPicker = { sourceType, partyId, index };
+      const pidAttr = partyId ? `'${partyId}'` : 'null';
+
+      const columnsHtml = SKILL_CATEGORIES.map(cat => {
+        const itemsHtml = cat.skills.filter(s => isSkillAllowedForClass(s, member.class)).map(skName => {
+          const sk = getSkillMeta(skName);
+          if (!sk) return '';
+          const isSelected = (member.skill || '') === sk.value;
+          return `<button type="button" onclick="updateMemberSkill('${sourceType}', ${pidAttr}, ${index}, '${sk.value}')" style="background:${sk.bg};color:${sk.color};outline-color:${sk.outline};" class="skill-picker-item w-full text-left text-[11px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer flex items-center justify-between gap-1 ${isSelected ? 'ring-2 ring-charcoal/50' : ''}"><span class="truncate">${escapeHtml(sk.label)}</span>${isSelected ? '<span>✓</span>' : ''}</button>`;
+        }).join('');
+        return `<div class="flex flex-col gap-1.5 min-w-0"><div class="text-[10px] font-extrabold uppercase tracking-wide text-forestDark pb-1 border-b border-forest/25 truncate">${cat.title}</div><div class="flex flex-col gap-1.5">${itemsHtml}</div></div>`;
+      }).join('');
+
+      popover.innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-forest/20">
+          <div class="text-xs font-extrabold text-charcoal truncate">Chọn kỹ năng: <span class="text-forest">${escapeHtml(member.name)}</span> <span class="text-[10px] font-semibold text-charcoalSoft">(${escapeHtml(member.class)})</span></div>
+          <button type="button" onclick="updateMemberSkill('${sourceType}', ${pidAttr}, ${index}, '')" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-ivoryDeep hover:bg-charcoal text-charcoalSoft hover:text-ivoryLight border border-forest/25 cursor-pointer shrink-0">Bỏ chọn</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 items-start">${columnsHtml}</div>
+      `;
+      popover.classList.remove('hidden');
+      const rect = triggerEl.getBoundingClientRect();
+      const popRect = popover.getBoundingClientRect();
+      let left = Math.max(8, Math.min(rect.right - popRect.width, window.innerWidth - popRect.width - 8));
+      let top = rect.bottom + 6;
+      if (top + popRect.height > window.innerHeight - 8) top = Math.max(8, rect.top - popRect.height - 6);
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+    }
+
+    function closeSkillPicker() {
+      const popover = document.getElementById('skill-picker-popover');
+      if (popover) popover.classList.add('hidden');
+      activeSkillPicker = null;
+    }
+
+    function renderGroups() {
+      const container = document.getElementById('groups-container');
+      let compliantParties = 0;
+
+      container.innerHTML = GROUP_ORDER.map(group => {
+        const groupParties = state.parties.filter(p => p.group_name === group.key);
+        const gridCols = groupParties.length === 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3';
+
+        const cardsHtml = groupParties.map(pt => {
+          const rule = PARTY_RULES[pt.party_id];
+          const evalRes = evaluateParty(pt);
+          if (evalRes.ok) compliantParties++;
+          const statusDot = evalRes.ok ? 'bg-forest shadow-[0_0_6px_rgba(61,99,77,0.6)]' : (pt.members.length === 0 ? 'bg-stone-400' : 'bg-charcoal');
+          const borderClass = evalRes.ok ? 'border-forest/55' : (evalRes.issues.some(i => i.includes('Dư')) ? 'border-charcoal' : 'border-forest/30');
+          const membersHtml = pt.members.map((m, idx) => renderMemberCard(m, 'party', pt.party_id, idx)).join('');
+          const emptyHtml = Array.from({ length: Math.max(0, 6 - pt.members.length) }).map(() => `<div class="h-[34px] rounded-lg border border-dashed border-forest/35 bg-ivory/60 flex items-center justify-center text-[11px] text-charcoalSoft/70">Trống</div>`).join('');
+
+          return `
+            <section data-party-id="${pt.party_id}" ondragover="handleContainerDragOver(event)" ondragleave="handleContainerDragLeave(event)" ondrop="handleDropOnContainer(event, 'party', '${pt.party_id}')" class="bg-ivoryLight border-2 ${borderClass} rounded-2xl p-3 flex flex-col gap-2.5 transition shadow-sm">
+              <div class="flex items-start justify-between gap-2 pb-2 border-b border-forest/20">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0 ${statusDot}"></span>
+                    <button type="button" onclick="openPartyDetailModal('${pt.party_id}')" class="text-sm font-extrabold text-charcoal hover:text-forest transition truncate cursor-pointer flex items-center gap-1 group">
+                      <span>${pt.party_name}</span>
+                      <svg class="w-3.5 h-3.5 text-forest/50 group-hover:text-forest shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/></svg>
+                    </button>
+                  </div>
+                  <p class="text-[11px] text-charcoalSoft mt-0.5 truncate">${rule?.hint || ''}</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold shrink-0 ${pt.members.length === 6 ? 'bg-forest text-ivoryLight' : 'bg-ivoryDeep text-charcoal border border-forest/30'}">${pt.members.length}/6</span>
+              </div>
+              <div class="flex flex-col gap-1.5 min-h-[214px]">${membersHtml}${emptyHtml}</div>
+              <div class="pt-1 text-[11px] min-h-[18px]">
+                ${evalRes.ok ? `<span class="text-forest font-bold">✓ Đạt chuẩn cơ chế PT</span>` : `<span class="text-charcoal font-semibold line-clamp-2">⚠ ${evalRes.issues.join(' • ')}</span>`}
+              </div>
+            </section>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-ivoryDeep/65 border-2 border-forest/30 rounded-2xl overflow-hidden shadow-sm">
+            <div class="${group.headerBg} flex items-center gap-2 px-4 py-2.5">
+              <span class="w-2.5 h-2.5 rounded-full ${group.dot}"></span>
+              <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider">${group.label}</h2>
+            </div>
+            <div class="p-3 sm:p-4 grid ${gridCols} gap-3">${cardsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      const complianceEl = document.getElementById('overall-compliance');
+      complianceEl.textContent = `Đạt chuẩn: ${compliantParties}/10 PT`;
+      complianceEl.className = compliantParties === 10 ? 'text-xs font-extrabold text-forest' : 'text-xs font-bold text-charcoal';
+    }
+
+    function renderUnassigned() {
+      const search = (document.getElementById('sub-search').value || '').trim().toLowerCase();
+      const clsFilter = document.getElementById('sub-class-filter').value;
+      const listEl = document.getElementById('unassigned-list');
+      const filtered = state.unassigned.map((m, idx) => ({ m, idx })).filter(({ m }) => (!search || m.name.toLowerCase().includes(search)) && (clsFilter === 'ALL' || m.class === clsFilter));
+      listEl.innerHTML = filtered.length === 0
+        ? `<div class="flex-1 flex flex-col items-center justify-center text-center p-6 text-charcoalSoft text-xs"><span>Không có thành viên nào</span></div>`
+        : filtered.map(({ m, idx }) => renderMemberCard(m, 'unassigned', null, idx)).join('');
+    }
+
+    // =========================================================================
+    // 7. ZOOM PARTY DETAIL MODAL
+    // =========================================================================
+    function openPartyDetailModal(partyId) {
+      activeModalPartyId = partyId;
+      renderPartyDetailModal();
+      const modal = document.getElementById('party-detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closePartyDetailModal() {
+      activeModalPartyId = null;
+      closeSkillPicker();
+      const modal = document.getElementById('party-detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    function renderPartyDetailModal() {
+      if (!activeModalPartyId) return;
+      const pt = state.parties.find(p => p.party_id === activeModalPartyId);
+      if (!pt) return;
+      const rule = PARTY_RULES[pt.party_id];
+      const evalRes = evaluateParty(pt);
+      document.getElementById('modal-pt-group').textContent = pt.group_name;
+      document.getElementById('modal-pt-name').textContent = pt.party_name;
+      document.getElementById('modal-pt-count').textContent = `${pt.members.length}/6`;
+      document.getElementById('modal-pt-hint').textContent = rule?.hint || '';
+      const statusEl = document.getElementById('modal-pt-status');
+      statusEl.className = evalRes.ok ? 'text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl border bg-forest/15 border-forest/40 text-forestDark' : 'text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl border bg-amber-100/80 border-amber-700/35 text-charcoal';
+      statusEl.textContent = evalRes.ok ? '✓ Đội hình PT đã đạt chuẩn cơ chế.' : `⚠ ${evalRes.issues.join(' • ')}`;
+
+      document.getElementById('modal-pt-members').innerHTML = pt.members.map((m, idx) => {
+        const meta = CLASS_META[m.class] || { rgb: '87, 83, 78' };
+        const isLeader = !!m.isLeader;
+        const isIceOn = !!m.iceWall;
+        return `
+          <div style="background-color: rgba(${meta.rgb}, 0.14); border-color: rgba(${meta.rgb}, 0.45);" class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl border-2 shadow-sm">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-6 h-6 rounded-full bg-ivoryLight/90 border border-forest/30 text-xs font-extrabold text-charcoal flex items-center justify-center shrink-0">${idx + 1}</span>
+              ${getClassIconHtml(m.class, 'w-7 h-7')}
+              <span class="${isLeader ? 'leader-name-badge text-sm sm:text-base truncate' : 'text-sm sm:text-base font-bold text-charcoal truncate'}">${escapeHtml(m.name)}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0 justify-end">
+              <button type="button" onclick="toggleMemberLeader('party', '${pt.party_id}', ${idx})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer flex items-center gap-1 ${isLeader ? 'leader-name-badge' : 'bg-ivoryLight hover:bg-amber-100 text-charcoalSoft border-forest/30'}">👑 ${isLeader ? 'Leader' : 'Chọn'}</button>
+              <button type="button" onclick="openSkillPicker(event, this, 'party', '${pt.party_id}', ${idx})" style="${getSkillSelectStyle(m.skill || '')}" class="skill-select flex items-center justify-between gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer w-[148px]">
+                <span class="truncate">${escapeHtml(m.skill || '-- Chọn kỹ năng --')}</span>
+                <svg class="w-3.5 h-3.5 opacity-70 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+              </button>
+              <button type="button" onclick="toggleIceWall('party', '${pt.party_id}', ${idx})" class="ice-wall-btn ${isIceOn ? 'is-on' : 'is-off'} px-2.5 py-1.5 rounded-lg text-xs cursor-pointer">Tường Băng</button>
+              <button onclick="moveMemberToUnassigned('${pt.party_id}', ${idx})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-ivoryLight hover:bg-charcoal text-charcoalSoft hover:text-ivoryLight border border-forest/30 cursor-pointer">Dự bị</button>
+            </div>
+          </div>
+        `;
+      }).join('') + Array.from({ length: Math.max(0, 6 - pt.members.length) }).map((_, i) => `<div class="p-3 rounded-xl border-2 border-dashed border-forest/35 bg-ivory/70 text-xs font-semibold text-charcoalSoft text-center">Slot trống #${pt.members.length + i + 1}</div>`).join('');
+
+      const subsListEl = document.getElementById('modal-pt-subs-list');
+      const subsInfoEl = document.getElementById('modal-pt-subs-info');
+      if (pt.members.length >= 6) {
+        subsInfoEl.textContent = 'PT đã đủ 6/6 người';
+        subsListEl.innerHTML = `<span class="text-xs text-charcoalSoft italic">Hãy đưa 1 người về Dự bị nếu muốn thêm thành viên khác.</span>`;
+      } else if (state.unassigned.length === 0) {
+        subsInfoEl.textContent = '0 người dự bị';
+        subsListEl.innerHTML = `<span class="text-xs text-charcoalSoft italic">Hiện không còn ai trong danh sách Dự bị.</span>`;
+      } else {
+        subsInfoEl.textContent = `${state.unassigned.length} người sẵn sàng`;
+        subsListEl.innerHTML = state.unassigned.map((sub, subIdx) => `<button onclick="quickAddSubToParty('${pt.party_id}', ${subIdx})" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-ivoryLight hover:bg-forest/15 border border-forest/35 text-xs font-semibold text-charcoal cursor-pointer shadow-sm"><span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${(CLASS_META[sub.class] || {}).badge || ''}">${sub.class}</span><span>${escapeHtml(sub.name)}</span><span class="text-forest font-extrabold">+</span></button>`).join('');
+      }
+    }
+
+    function quickAddSubToParty(partyId, subIndex) {
+      const pt = state.parties.find(p => p.party_id === partyId);
+      if (!pt || pt.members.length >= 6 || !state.unassigned[subIndex]) return;
+      const [moved] = state.unassigned.splice(subIndex, 1);
+      if (!moved.skill) moved.skill = getDefaultSkillByClass(moved.class);
+      if (isDefOrEscortParty(partyId) && FORBIDDEN_DEF_SKILLS.includes(moved.skill)) moved.skill = '';
+      pt.members.push(moved);
+      renderAll();
+      renderPartyDetailModal();
+      showToast(`Đã thêm ${moved.name} vào ${pt.party_name}.`, 'success');
+    }
+
+    // =========================================================================
+    // 8. DRAG & DROP
+    // =========================================================================
+    function handleDragStart(e, sourceType, partyId, index) {
+      dragPayload = { sourceType, partyId, index };
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', JSON.stringify(dragPayload));
+      requestAnimationFrame(() => e.target.classList.add('dragging'));
+    }
+    function handleDragEnd(e) {
+      e.target.classList.remove('dragging');
+      document.querySelectorAll('.drag-over-container,.drag-over-member').forEach(el => el.classList.remove('drag-over-container', 'drag-over-member'));
+    }
+    function handleContainerDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; e.currentTarget.classList.add('drag-over-container'); }
+    function handleContainerDragLeave(e) { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('drag-over-container'); }
+    function handleMemberDragOver(e) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'move'; e.currentTarget.classList.add('drag-over-member'); }
+    function handleMemberDragLeave(e) { e.currentTarget.classList.remove('drag-over-member'); }
+    function getMemberArray(sourceType, partyId) {
+      if (sourceType === 'unassigned') return state.unassigned;
+      const pt = state.parties.find(p => p.party_id === partyId);
+      return pt ? pt.members : null;
+    }
+    function handleDropOnContainer(e, targetType, targetPartyId = null) {
+      e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove('drag-over-container');
+      if (!dragPayload) return;
+      const { sourceType, partyId: srcPartyId, index: srcIndex } = dragPayload;
+      if (sourceType === targetType && srcPartyId === targetPartyId) { dragPayload = null; return; }
+      const srcArr = getMemberArray(sourceType, srcPartyId);
+      const dstArr = getMemberArray(targetType, targetPartyId);
+      if (!srcArr || !dstArr || !srcArr[srcIndex]) return;
+      if (targetType === 'party' && dstArr.length >= 6) {
+        showToast('PT đã đủ 6/6 người! Hãy thả đè lên 1 thành viên để tráo đổi.', 'warning');
+        dragPayload = null; return;
+      }
+      const [moved] = srcArr.splice(srcIndex, 1);
+      if (targetType === 'party' && targetPartyId) {
+        if (!moved.skill) moved.skill = getDefaultSkillByClass(moved.class);
+        if (isDefOrEscortParty(targetPartyId) && FORBIDDEN_DEF_SKILLS.includes(moved.skill)) moved.skill = '';
+      }
+      dstArr.push(moved);
+      dragPayload = null;
+      renderAll();
+      if (activeModalPartyId) renderPartyDetailModal();
+    }
+    function handleDropOnMember(e, targetType, targetPartyId, targetIndex) {
+      e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove('drag-over-member');
+      if (!dragPayload) return;
+      const { sourceType, partyId: srcPartyId, index: srcIndex } = dragPayload;
+      if (sourceType === targetType && srcPartyId === targetPartyId && srcIndex === targetIndex) { dragPayload = null; return; }
+      const srcArr = getMemberArray(sourceType, srcPartyId);
+      const dstArr = getMemberArray(targetType, targetPartyId);
+      if (!srcArr || !dstArr || !srcArr[srcIndex] || !dstArr[targetIndex]) return;
+      const temp = dstArr[targetIndex];
+      dstArr[targetIndex] = srcArr[srcIndex];
+      srcArr[srcIndex] = temp;
+      showToast(`Đã tráo đổi: ${dstArr[targetIndex].name} ↔ ${temp.name}`, 'info');
+      dragPayload = null;
+      renderAll();
+      if (activeModalPartyId) renderPartyDetailModal();
+    }
+    function moveMemberToUnassigned(partyId, index) {
+      const pt = state.parties.find(p => p.party_id === partyId);
+      if (!pt || !pt.members[index]) return;
+      const [moved] = pt.members.splice(index, 1);
+      state.unassigned.unshift(moved);
+      renderAll();
+      if (activeModalPartyId) renderPartyDetailModal();
+    }
+    function deleteUnassigned(index) {
+      if (!state.unassigned[index]) return;
+      const [removed] = state.unassigned.splice(index, 1);
+      renderAll();
+      showToast(`Đã xóa "${removed.name}".`, 'info');
+    }
+
+    // =========================================================================
+    // 9. IMPORT / EXPORT / COPY DISCORD
+    // =========================================================================
+    function applyDataObject(data, runAutoSkill = true) {
+      state.title = data.title || 'Bang Chiến';
+      state.time = data.time || '';
+      const baseParties = createEmptyParties();
+      const incomingParties = data.assignment?.parties || [];
+      for (const base of baseParties) {
+        const found = incomingParties.find(p => p.party_id === base.party_id);
+        if (found && Array.isArray(found.members)) {
+          base.members = found.members.map(m => {
+            const skill = typeof m.skill === 'string' && getSkillMeta(m.skill) ? m.skill : '';
+            return {
+              user_id: String(m.user_id || Math.random().toString(36).slice(2, 9)),
+              name: String(m.name || 'Không tên'),
+              class: CLASS_META[m.class] ? m.class : 'Long Ngâm',
+              skill,
+              isLeader: !!m.isLeader,
+              iceWall: isAutoIceWallSkill(skill) ? true : !!m.iceWall,
+            };
+          });
+        }
+      }
+      state.parties = baseParties;
+      state.unassigned = (data.assignment?.unassigned || []).map(m => {
+        const cls = CLASS_META[m.class] ? m.class : 'Long Ngâm';
+        const skill = typeof m.skill === 'string' && getSkillMeta(m.skill) ? m.skill : getDefaultSkillByClass(cls);
+        return {
+          user_id: String(m.user_id || Math.random().toString(36).slice(2, 9)),
+          name: String(m.name || 'Không tên'),
+          class: cls,
+          skill,
+          isLeader: !!m.isLeader,
+          iceWall: isAutoIceWallSkill(skill) ? true : !!m.iceWall,
+        };
+      });
+      if (runAutoSkill) autoAssignAllPartiesSkills(false);
+      else renderAll();
+    }
+
+    function exportJSON() {
+      const { totals } = computeAllClassStats();
+      const payload = { title: state.title, time: state.time, total_players: state.parties.reduce((a, p) => a + p.members.length, 0) + state.unassigned.length, class_stats: totals, assignment: { parties: state.parties, unassigned: state.unassigned, missing: [] } };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'bang_chien_edited.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Đã tải xuống bang_chien_edited.json', 'success');
+    }
+
+    function copyDiscordSummary() {
+      const lines = [`⚔️ **${state.title}** — ⏰ ${state.time}`, `👥 Đã xếp: **${state.parties.reduce((a, p) => a + p.members.length, 0)}/60** | Dự bị: **${state.unassigned.length}**\n`];
+      for (const g of GROUP_ORDER) {
+        lines.push(`__**${g.label}**__`);
+        for (const pt of state.parties.filter(p => p.group_name === g.key)) {
+          const mStr = pt.members.map(m => `${m.isLeader ? '👑 ' : ''}${m.name} (${CLASS_META[m.class]?.short || m.class}${m.skill ? ` [${m.skill}]` : ''}${m.iceWall ? ' [Tường Băng]' : ''})`).join(', ') || '*Trống*';
+          lines.push(`• **${pt.party_name}** (${pt.members.length}/6): ${mStr}`);
+        }
+        lines.push('');
+      }
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n'); ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('Đã copy tóm tắt 10 PT!', 'success'); }
+      catch { showToast('Không thể copy tự động.', 'error'); }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 10. MODALS & INIT
+    // =========================================================================
+    function openImportModal() { document.getElementById('import-modal').classList.replace('hidden', 'flex'); }
+    function closeImportModal() { document.getElementById('import-modal').classList.replace('flex', 'hidden'); }
+    function handleFileUpload(e) {
+      const file = e.target.files?.[0]; if (!file) return;
+      const r = new FileReader(); r.onload = ev => document.getElementById('json-paste-area').value = ev.target.result; r.readAsText(file, 'utf-8');
+    }
+    function applyPastedJSON() {
+      try {
+        const parsed = JSON.parse(document.getElementById('json-paste-area').value.trim());
+        applyDataObject(parsed, true); closeImportModal(); showToast('Nhập JSON thành công!', 'success');
+      } catch (err) { showToast(`JSON không hợp lệ: ${err.message}`, 'error'); }
+    }
+    function openAddPlayerModal() { document.getElementById('add-player-modal').classList.replace('hidden', 'flex'); document.getElementById('new-player-name').focus(); }
+    function closeAddPlayerModal() { document.getElementById('add-player-modal').classList.replace('flex', 'hidden'); }
+    function submitAddPlayer(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-player-name').value.trim(); if (!name) return;
+      const cls = document.getElementById('new-player-class').value;
+      const skill = document.getElementById('new-player-skill').value || getDefaultSkillByClass(cls);
+      state.unassigned.unshift({
+        user_id: 'manual_' + Date.now(),
+        name,
+        class: cls,
+        skill,
+        isLeader: false,
+        iceWall: isAutoIceWallSkill(skill),
+      });
+      document.getElementById('new-player-name').value = '';
+      closeAddPlayerModal(); renderAll(); showToast(`Đã thêm "${name}" vào Dự bị.`, 'success');
+    }
+    function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function showToast(message, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const colors = { success: 'bg-forest text-ivoryLight border-forestDark', warning: 'bg-amber-100 text-charcoal border-amber-700/40', error: 'bg-red-100 text-red-900 border-red-700/40', info: 'bg-charcoal text-ivoryLight border-charcoal' };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl ${colors[type] || colors.info}`;
+      el.textContent = message; c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 260); }, 3000);
+    }
+
+    (function init() {
+      const filterEl = document.getElementById('sub-class-filter');
+      const addEl = document.getElementById('new-player-class');
+      const addSkillEl = document.getElementById('new-player-skill');
+      ALL_CLASSES.forEach(cls => {
+        filterEl.insertAdjacentHTML('beforeend', `<option value="${cls}">${cls} (${CLASS_META[cls].role})</option>`);
+        addEl.insertAdjacentHTML('beforeend', `<option value="${cls}">${cls} - ${CLASS_META[cls].role}</option>`);
+      });
+      SKILLS.forEach(sk => addSkillEl.insertAdjacentHTML('beforeend', `<option value="${sk.value}">${sk.label}</option>`));
+      document.addEventListener('click', e => {
+        const popover = document.getElementById('skill-picker-popover');
+        if (popover && !popover.classList.contains('hidden') && !popover.contains(e.target)) closeSkillPicker();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { if (activeSkillPicker) closeSkillPicker(); else if (activeModalPartyId) closePartyDetailModal(); }
+      });
+      window.addEventListener('resize', closeSkillPicker);
+      window.addEventListener('scroll', closeSkillPicker, true);
+      applyDataObject(buildSampleData(), true);
+    })();
+  </script>
+</body>
+</html>
